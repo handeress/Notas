@@ -1,0 +1,39 @@
+name: Preparar herramientas locales
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/prepare-tools.yml'
+permissions:
+  contents: read
+jobs:
+  python-wheels:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Descargar conversor OneNote para uso local
+        run: |
+          python -m pip download --dest wheelhouse 'onenote-tool==0.1.5'
+      - uses: actions/upload-artifact@v5
+        with:
+          name: onenote-wheels-python313
+          path: wheelhouse/
+          retention-days: 7
+  android-tools:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: android-actions/setup-android@v4
+      - name: Obtener utilidades oficiales para firmar APK localmente
+        run: |
+          sdkmanager 'build-tools;35.0.0'
+          mkdir -p sign-tools
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" sign-tools/apksigner.jar
+          cp "$ANDROID_HOME/build-tools/35.0.0/zipalign" sign-tools/zipalign
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android-apk-sign-tools
+          path: sign-tools/
+          retention-days: 7
