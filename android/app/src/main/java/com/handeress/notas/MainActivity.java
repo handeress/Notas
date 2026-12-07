@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(navigation);
         View decor=getWindow().getDecorView();
         int flags=decor.getSystemUiVisibility();
-        if (Build.VERSION.SDK_INT >= 23) flags=dark ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= 23) flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR; // Barra de estado oscura: iconos claros en ambos temas
         if (Build.VERSION.SDK_INT >= 26) flags=dark ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         decor.setSystemUiVisibility(flags);
     }
