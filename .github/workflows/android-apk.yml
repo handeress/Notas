@@ -1,4 +1,4 @@
-name: Construir APK Android (sin firma)
+name: Construir APK Android con firma opcional
 on:
   workflow_dispatch:
   push:
@@ -38,10 +38,42 @@ jobs:
       - name: Compilar APK release sin firma
         working-directory: android
         run: gradle --no-daemon :app:assembleRelease
-      - name: Entregar APK sin firma para firmado local seguro
+      - name: Firmar APK con identidad permanente (si hay Secrets)
+        id: signing
+        env:
+          NOTAS_KEYSTORE_B64: ${{ secrets.NOTAS_KEYSTORE_B64 }}
+          NOTAS_STORE_PASSWORD: ${{ secrets.NOTAS_STORE_PASSWORD }}
+          NOTAS_KEY_PASSWORD: ${{ secrets.NOTAS_KEY_PASSWORD }}
+          NOTAS_KEY_ALIAS: ${{ secrets.NOTAS_KEY_ALIAS }}
+        run: |
+          if [[ -z "$NOTAS_KEYSTORE_B64" || -z "$NOTAS_STORE_PASSWORD" || -z "$NOTAS_KEY_PASSWORD" || -z "$NOTAS_KEY_ALIAS" ]]; then
+            echo 'signed=false' >> "$GITHUB_OUTPUT"
+            echo 'La firma permanente no está configurada en GitHub Secrets; generar solo APK base.'
+          else
+            umask 077
+            printf '%s' "$NOTAS_KEYSTORE_B64" | base64 -d > /tmp/notas-release.jks
+            "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/notas-aligned.apk
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign \
+              --ks /tmp/notas-release.jks --ks-key-alias "$NOTAS_KEY_ALIAS" \
+              --ks-pass env:NOTAS_STORE_PASSWORD --key-pass env:NOTAS_KEY_PASSWORD \
+              --out android/Notas-Android-firmado.apk /tmp/notas-aligned.apk
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify android/Notas-Android-firmado.apk
+            rm -f /tmp/notas-release.jks
+            echo 'signed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Entregar APK de instalación con firma fija
+        if: steps.signing.outputs.signed == 'true'
         uses: actions/upload-artifact@v5
         with:
-          name: Notas-Android-APK-SIN-FIRMA
+          name: Notas-Android-FIRMADO
+          path: android/Notas-Android-firmado.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Entregar APK para firma local privada
+        if: steps.signing.outputs.signed != 'true'
+        uses: actions/upload-artifact@v5
+        with:
+          name: Notas-Android-SIN-FIRMA
           path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 14
