@@ -1,0 +1,44 @@
+name: Construir APK Android
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'android/**'
+      - 'web/**'
+      - '.github/workflows/android-apk.yml'
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - name: Instalar Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+      - name: SDK 35
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Preparar Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - name: Sincronizar interfaz web al APK
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp web/index.html web/style.css web/app.js web/icon.svg web/manifest.webmanifest web/sw.js android/app/src/main/assets/
+      - name: Compilar APK de instalación
+        working-directory: android
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Entregar APK
+        uses: actions/upload-artifact@v5
+        with:
+          name: Notas-Android-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

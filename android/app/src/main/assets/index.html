@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#111827">
+  <meta name="description" content="Notas rápidas, carpetas y búsqueda, sin conexión">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <title>Notas</title>
+</head>
+<body>
+  <div class="shell">
+    <aside class="side" id="side">
+      <div class="brand"><div class="brand-logo">N</div><div><strong>Notas</strong><small>Un lugar para todo</small></div><button class="iconbtn mobile-menu" id="closeSide" aria-label="Cerrar menú">×</button></div>
+      <button class="primary full" id="newSide">＋ Nueva nota</button>
+      <p class="caption">BIBLIOTECA</p>
+      <nav id="folders">
+        <button class="navitem active" data-folder="all"><span>▤</span> Todas las notas <span class="count" id="totalCount"></span></button>
+        <button class="navitem" data-folder="favorites"><span>☆</span> Destacadas</button>
+        <button class="navitem" data-folder="uncategorized"><span>▱</span> Sin carpeta</button>
+      </nav>
+      <div class="caption folder-caption">CARPETAS <button id="addFolder" aria-label="Crear carpeta" title="Crear carpeta">＋</button></div>
+      <nav id="customFolders"></nav>
+      <div class="sidebar-bottom"><button class="navitem" id="importOpen">⇩ Importar</button><button class="navitem" id="settingsOpen">⚙ Configuración</button></div>
+    </aside>
+    <main class="main">
+      <div class="toolbar">
+        <button id="openSide" class="iconbtn mobile-menu" title="Menú">☰</button>
+        <div class="searchbox"><span>⌕</span><input type="search" id="search" placeholder="Buscar en todas las notas" autocomplete="off" aria-label="Buscar notas"><kbd>Ctrl K</kbd></div>
+        <button id="syncTop" class="secondary compact" title="Sincronizar con nube">⟳ <span class="hide-mobile">Sincronizar</span></button>
+        <button id="newTop" class="primary compact">＋ <span class="hide-mobile">Nota</span></button>
+      </div>
+      <div class="workspace">
+        <section class="listpane" id="listPane">
+          <div class="list-head"><div><h1 id="listTitle">Todas las notas</h1><p id="listSubtitle">Las notas se guardan automáticamente</p></div><button id="listNew" class="iconbtn" title="Nueva nota">＋</button></div>
+          <div class="notelist" id="notelist"></div>
+        </section>
+        <section class="editorpane" id="editorPane">
+          <div class="empty" id="empty"><div class="empty-icon">✎</div><h2>Tus ideas, al instante</h2><p>Crea una nota o selecciona una de la lista.</p><button class="primary" id="emptyNew">＋ Crear nota</button></div>
+          <div class="editor hidden" id="editor">
+            <div class="editor-bar"><button class="iconbtn back" id="backToList" title="Volver">←</button><span id="savingStatus">Guardada en este dispositivo</span><div class="grow"></div><button class="iconbtn" id="pin" title="Destacar">☆</button><button class="iconbtn" id="share" title="Copiar nota">⧉</button><button class="iconbtn" id="delete" title="Eliminar">⌫</button></div>
+            <input id="title" class="title-field" placeholder="Título" maxlength="220" aria-label="Título de la nota">
+            <div class="meta"><label>Carpeta <input id="folder" list="folderOptions" placeholder="Sin carpeta" maxlength="80"></label><datalist id="folderOptions"></datalist><label>Etiquetas <input id="tags" placeholder="ideas, obra, pendiente" aria-label="Etiquetas separadas por coma"></label></div>
+            <textarea id="body" spellcheck="true" placeholder="Empieza a escribir…" aria-label="Contenido de la nota"></textarea>
+            <div class="editor-foot"><span id="wordCount">0 palabras</span><button id="saveNow" class="secondary">Guardar</button></div>
+          </div>
+        </section>
+      </div>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </main>
+  </div>
+
+  <dialog id="settingsDialog">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-head"><h2>Sincronización y copias</h2><button class="iconbtn" value="cancel">×</button></div>
+      <p>Las notas funcionan sin conexión. Para verlas en PC y celular, conecta la misma cuenta de Supabase.</p>
+      <label>URL de Supabase <input id="cloudUrl" type="url" placeholder="https://proyecto.supabase.co" autocomplete="off"></label>
+      <label>Clave publicable (publishable / anon) <input id="cloudKey" placeholder="sb_publishable_…" autocomplete="off"></label>
+      <label>Correo <input id="email" type="email" placeholder="correo@ejemplo.com" autocomplete="username"></label>
+      <label>Contraseña <input id="password" type="password" placeholder="Contraseña de tu cuenta" autocomplete="current-password"></label>
+      <div class="actions"><button type="button" class="secondary" id="signUp">Crear cuenta</button><button type="button" class="primary" id="signIn">Iniciar sesión</button></div>
+      <div id="accountStatus" class="status">Nube no conectada</div>
+      <div class="actions"><button type="button" class="secondary" id="cloudSync">⟳ Sincronizar ahora</button><button type="button" class="secondary" id="signOut">Cerrar sesión</button></div>
+      <hr>
+      <h3>Copia de seguridad</h3><p>Descarga todas tus notas en formato JSON para recuperarlas cuando quieras.</p>
+      <div class="actions"><button type="button" id="exportBackup" class="secondary">Exportar notas (JSON)</button><button type="button" id="importBackup" class="secondary">Restaurar JSON</button></div>
+      <p class="hint">No introduzcas claves secretas o <code>service_role</code>. Solo claves publicables. La seguridad depende de las políticas RLS.</p>
+    </form>
+  </dialog>
+  <dialog id="importDialog">
+    <form method="dialog" class="dialog-body">
+      <div class="dialog-head"><h2>Importar notas</h2><button class="iconbtn" value="cancel">×</button></div>
+      <p>Admite exportaciones de Evernote <strong>.enex</strong>, textos <strong>.txt</strong>, Markdown <strong>.md</strong>, páginas <strong>.html</strong> y copias JSON de esta app. Puedes seleccionar varios archivos.</p>
+      <input type="file" id="fileImport" accept=".enex,.xml,.txt,.md,.html,.htm,.json" multiple>
+      <p class="hint">Evernote: se importan texto, títulos, fechas y etiquetas. Imágenes y adjuntos del ENEX todavía no. OneNote: importa páginas previamente exportadas como HTML o texto, no archivos .one o .onepkg.</p>
+      <div class="actions"><button type="button" class="primary" id="importRun">Importar archivos</button></div>
+      <div id="importStatus" class="status"></div>
+    </form>
+  </dialog>
+  <script src="app.js" defer></script>
+</body>
+</html>

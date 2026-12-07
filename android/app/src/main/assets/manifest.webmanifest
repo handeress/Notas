@@ -1,0 +1,1 @@
+{"name":"Notas","short_name":"Notas","description":"Notas rápidas, búsqueda, carpetas y sincronización","start_url":"./index.html","scope":"./","display":"standalone","background_color":"#ffffff","theme_color":"#111827","icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
