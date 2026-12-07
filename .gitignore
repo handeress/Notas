@@ -1,0 +1,12 @@
+# No subir información personal ni la clave permanente de firma al repositorio público.
+*.jks
+*.keystore
+*.p12
+*.onepkg
+*.one
+*.enex
+private/
+secrets/
+**/local.properties
+**/.gradle/
+**/build/
