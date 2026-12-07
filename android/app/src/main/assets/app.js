@@ -14,6 +14,10 @@ const preview = value => (value || '').replace(/\s+/g,' ').trim().slice(0, 210);
 const toast = msg => { const e=$('toast'); e.textContent=msg; e.classList.add('visible'); clearTimeout(toast.t); toast.t=setTimeout(()=>e.classList.remove('visible'),3200); };
 const shortDate = date => { const d=new Date(date); return Number.isNaN(+d)?'':new Intl.DateTimeFormat('es-CO',{day:'numeric',month:'short'}).format(d); };
 
+const mediaDark=typeof window.matchMedia==='function'?window.matchMedia('(prefers-color-scheme: dark)'):null;
+function effectiveTheme(){const pref=state.cfg.theme||'system';return pref==='system'?(mediaDark?.matches?'dark':'light'):pref;}
+function applyTheme(){const theme=effectiveTheme();document.documentElement.dataset.theme=theme;document.querySelector('meta[name="theme-color"]')?.setAttribute('content',theme==='dark'?'#0b1220':'#ffffff');if(state.isNative&&window.NotasAndroid?.setSystemTheme)window.NotasAndroid.setSystemTheme(theme);}
+
 async function openDb(){
  return new Promise((resolve,reject)=>{const r=indexedDB.open('notas_local_v1',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains(STORE_NAME))r.result.createObjectStore(STORE_NAME,{keyPath:'id'});};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
 }
@@ -23,7 +27,7 @@ function tx(action, mode='readonly'){
 const dbAll = () => tx(s=>s.getAll());
 const dbPut = n => tx(s=>s.put(n),'readwrite');
 async function refresh(){state.notes=await dbAll();state.notes.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));render();widgetUpdate();}
-function widgetUpdate(){if(!state.isNative)return;try{const latest=state.notes.filter(n=>!n.deleted).slice(0,3).map(n=>({id:n.id,title:n.title||'Sin título',body:preview(n.body)}));window.NotasAndroid.updateWidgetNotes(JSON.stringify(latest));}catch(e){console.warn('widget',e)}}
+function widgetUpdate(){if(!state.isNative)return;try{const latest=state.notes.filter(n=>!n.deleted).slice(0,60).map(n=>({id:n.id,title:n.title||'Sin título',body:preview(n.body)}));window.NotasAndroid.updateWidgetNotes(JSON.stringify(latest));}catch(e){console.warn('widget',e)}}
 function activeNote(){return state.notes.find(n=>n.id===state.active&&!n.deleted)}
 function visibleNotes(){let a=state.notes.filter(n=>!n.deleted);const f=state.folder;if(f==='favorites')a=a.filter(n=>n.pinned);else if(f==='uncategorized')a=a.filter(n=>!n.folder);else if(f!=='all')a=a.filter(n=>n.folder===f);
  const q=state.query.trim().toLocaleLowerCase('es');if(q)a=a.filter(n=>[n.title,n.body,n.folder,...(n.tags||[])].join(' ').toLocaleLowerCase('es').includes(q));return a.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)||String(b.updatedAt).localeCompare(String(a.updatedAt)))}
@@ -103,15 +107,17 @@ function attach(){
  $('openSide').onclick=()=>$('side').classList.add('open');$('closeSide').onclick=()=>$('side').classList.remove('open');
  $('folders').querySelectorAll('[data-folder]').forEach(x=>x.onclick=()=>setFolder(x.dataset.folder));
  $('addFolder').onclick=action(async()=>{let x=prompt('Nombre de la carpeta:');if(!x)return;x=cleanName(x).slice(0,80);await newNote();$('folder').value=x;await saveEditorImmediate();state.folder=x;render()});
- $('settingsOpen').onclick=()=>{updateCloudStatus();$('cloudUrl').value=state.cfg.url||'';$('cloudKey').value=state.cfg.key||'';$('email').value=state.cfg.email||'';$('side').classList.remove('open');$('settingsDialog').showModal()};
+ $('settingsOpen').onclick=()=>{updateCloudStatus();$('cloudUrl').value=state.cfg.url||'';$('cloudKey').value=state.cfg.key||'';$('email').value=state.cfg.email||'';$('themeSelect').value=state.cfg.theme||'system';$('side').classList.remove('open');$('settingsDialog').showModal()};
  $('importOpen').onclick=()=>{$('side').classList.remove('open');$('importDialog').showModal()};
  $('signIn').onclick=action(()=>signIn('signin'));$('signUp').onclick=action(()=>signIn('signup'));
+ $('themeSelect').onchange=()=>{state.cfg.theme=$('themeSelect').value;storeCfg();applyTheme();};
+ if(mediaDark?.addEventListener)mediaDark.addEventListener('change',()=>{if((state.cfg.theme||'system')==='system')applyTheme();});
  $('signOut').onclick=action(signOut);$('syncTop').onclick=action(syncNotes);$('cloudSync').onclick=action(syncNotes);
  $('exportBackup').onclick=action(exportBackup);$('importBackup').onclick=()=>{$('settingsDialog').close();$('importDialog').showModal();};
  $('importRun').onclick=action(async()=>{let files=$('fileImport').files;if(!files?.length)throw Error('Selecciona un archivo');$('importStatus').textContent='Importando…';try{let count=await importFiles(files);$('importStatus').textContent=count+' notas importadas';$('fileImport').value='';toast(count+' notas importadas')}catch(e){$('importStatus').textContent='Error: '+e.message;throw e}});
  document.addEventListener('keydown',ev=>{if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='k'){ev.preventDefault();$('search').focus();$('search').select()}if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='s'){ev.preventDefault();action(saveEditorImmediate)()}});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)saveEditorImmediate().catch(console.error)});
 }
-async function main(){try{state.db=await openDb();state.cfg=getCfg();attach();await refresh();const qs=new URLSearchParams(location.search);const mode=qs.get('mode'),id=qs.get('id');if(mode==='new')await newNote();else if(id&&state.notes.some(n=>n.id===id&&!n.deleted))await selectNote(id);else if(mode==='search'){$('search').focus();if(state.isNative)setTimeout(()=>window.NotasAndroid.showKeyboard(),250)}if(state.cfg.userId)syncNotes().catch(e=>console.warn('nube sin conexión',e));if('serviceWorker'in navigator&&!state.isNative&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(console.warn);
+async function main(){try{state.db=await openDb();state.cfg=getCfg();applyTheme();attach();await refresh();const qs=new URLSearchParams(location.search);const mode=qs.get('mode'),id=qs.get('id');if(mode==='new')await newNote();else if(id&&state.notes.some(n=>n.id===id&&!n.deleted))await selectNote(id);else if(mode==='search'){$('search').focus();if(state.isNative)setTimeout(()=>window.NotasAndroid.showKeyboard(),250)}if(state.cfg.userId)syncNotes().catch(e=>console.warn('nube sin conexión',e));if('serviceWorker'in navigator&&!state.isNative&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(console.warn);
  }catch(e){console.error('Error iniciando Notas',e);$('notelist').innerHTML='<div class="empty-list">No fue posible abrir el almacenamiento local. '+escapeHtml(e.message)+'</div>'}}
 main();
