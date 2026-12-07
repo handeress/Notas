@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'web/**'
+      - 'scripts/**'
       - '.github/workflows/web-pages.yml'
 permissions:
   contents: read
@@ -22,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/configure-pages@v5
+      - name: Comprobar controles de la interfaz
+        run: node scripts/check-dom-bindings.mjs
       - name: Verificar archivos de la aplicación
         run: test -s web/index.html
       - uses: actions/upload-pages-artifact@v4

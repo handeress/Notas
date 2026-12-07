@@ -6,6 +6,7 @@ on:
     paths:
       - 'android/**'
       - 'web/**'
+      - 'scripts/**'
       - '.github/workflows/android-apk.yml'
 permissions:
   contents: read
@@ -28,6 +29,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Comprobar controles de la interfaz
+        run: node scripts/check-dom-bindings.mjs
       - name: Sincronizar interfaz web al APK
         run: |
           mkdir -p android/app/src/main/assets
