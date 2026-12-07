@@ -1,47 +1,37 @@
 package com.handeress.notas;
-
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.view.View;
+import android.net.Uri;
+import android.os.Build;
 import android.widget.RemoteViews;
-import org.json.JSONArray;
-import org.json.JSONObject;
-
 public class NotesWidgetProvider extends AppWidgetProvider {
-    private static final int[] ROWS = {R.id.row1,R.id.row2,R.id.row3};
-    private static final int[] TITLES = {R.id.note1,R.id.note2,R.id.note3};
+    private static PendingIntent open(Context context,String mode,int request) {
+        return PendingIntent.getActivity(context,request,MainActivity.intentFor(context,mode,null),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
+    }
+    private static void updateOne(Context context,AppWidgetManager manager,int widgetId){
+        RemoteViews views=new RemoteViews(context.getPackageName(),R.layout.widget_notes);
+        views.setOnClickPendingIntent(R.id.widget_open,open(context,null,widgetId*100+1));
+        views.setOnClickPendingIntent(R.id.widget_new,open(context,"new",widgetId*100+2));
+        Intent serviceIntent=new Intent(context,NotesWidgetService.class);
+        serviceIntent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID,widgetId);
+        serviceIntent.setData(Uri.parse("notas://widget/recent/"+widgetId));
+        views.setRemoteAdapter(R.id.widget_list,serviceIntent);
+        views.setEmptyView(R.id.widget_list,R.id.widget_empty);
+        int flags=PendingIntent.FLAG_UPDATE_CURRENT;
+        if(Build.VERSION.SDK_INT>=31)flags|=PendingIntent.FLAG_MUTABLE;
+        PendingIntent template=PendingIntent.getActivity(context,widgetId*100+3,MainActivity.intentFor(context,null,null),flags);
+        views.setPendingIntentTemplate(R.id.widget_list,template);
+        manager.updateAppWidget(widgetId,views);
+        manager.notifyAppWidgetViewDataChanged(widgetId,R.id.widget_list);
+    }
     public static void updateAll(Context ctx){
         AppWidgetManager mgr=AppWidgetManager.getInstance(ctx);
-        ComponentName cn=new ComponentName(ctx,NotesWidgetProvider.class);
-        for(int id:mgr.getAppWidgetIds(cn))updateOne(ctx,mgr,id);
+        for(int id:mgr.getAppWidgetIds(new ComponentName(ctx,NotesWidgetProvider.class)))updateOne(ctx,mgr,id);
     }
-    private static PendingIntent pending(Context ctx, String mode,String id,int request) {
-        Intent i=MainActivity.intentFor(ctx,mode,id);
-        return PendingIntent.getActivity(ctx,request,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
-    }
-    private static void updateOne(Context ctx,AppWidgetManager mgr,int widgetId){
-        RemoteViews views=new RemoteViews(ctx.getPackageName(),R.layout.widget_notes);
-        views.setOnClickPendingIntent(R.id.widget_new,pending(ctx,"new",null,widgetId*100+1));
-        views.setOnClickPendingIntent(R.id.widget_open,pending(ctx,null,null,widgetId*100+2));
-        String data=ctx.getSharedPreferences("notes_widget",Context.MODE_PRIVATE).getString("recent","[]");
-        try {
-            JSONArray arr=new JSONArray(data);
-            for(int i=0;i<3;i++){
-                if(i<arr.length()){
-                    JSONObject obj=arr.getJSONObject(i);
-                    views.setViewVisibility(ROWS[i],View.VISIBLE);
-                    views.setTextViewText(TITLES[i],obj.optString("title","Sin título"));
-                    views.setOnClickPendingIntent(ROWS[i],pending(ctx,null,obj.optString("id",""),widgetId*100+10+i));
-                } else views.setViewVisibility(ROWS[i],View.GONE);
-            }
-        } catch(Exception ignored){}
-        mgr.updateAppWidget(widgetId,views);
-    }
-    @Override public void onUpdate(Context ctx,AppWidgetManager mgr,int[] ids){
-        for(int id:ids)updateOne(ctx,mgr,id);
-    }
+    @Override public void onUpdate(Context c,AppWidgetManager m,int[] ids){for(int id:ids)updateOne(c,m,id);}
+    @Override public void onAppWidgetOptionsChanged(Context c,AppWidgetManager m,int id,android.os.Bundle opts){super.onAppWidgetOptionsChanged(c,m,id,opts);updateOne(c,m,id);}
 }

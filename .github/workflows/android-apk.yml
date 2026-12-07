@@ -1,4 +1,4 @@
-name: Construir APK Android
+name: Construir APK Android (sin firma)
 on:
   workflow_dispatch:
   push:
@@ -35,13 +35,13 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp web/index.html web/style.css web/app.js web/icon.svg web/manifest.webmanifest web/sw.js android/app/src/main/assets/
-      - name: Compilar APK de instalación
+      - name: Compilar APK release sin firma
         working-directory: android
-        run: gradle --no-daemon :app:assembleDebug
-      - name: Entregar APK
+        run: gradle --no-daemon :app:assembleRelease
+      - name: Entregar APK sin firma para firmado local seguro
         uses: actions/upload-artifact@v5
         with:
-          name: Notas-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Notas-Android-APK-SIN-FIRMA
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
-          retention-days: 30
+          retention-days: 14

@@ -8,9 +8,11 @@ import android.content.Intent;
 import android.net.Uri;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -43,6 +45,18 @@ public class MainActivity extends Activity {
         return i;
     }
 
+    private void applySystemTheme(boolean dark) {
+        int status=dark?0xFF0B1220:0xFF111827;
+        int navigation=dark?0xFF0B1220:0xFFF6F7FA;
+        getWindow().setStatusBarColor(status);
+        getWindow().setNavigationBarColor(navigation);
+        View decor=getWindow().getDecorView();
+        int flags=decor.getSystemUiVisibility();
+        if (Build.VERSION.SDK_INT >= 23) flags=dark ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (Build.VERSION.SDK_INT >= 26) flags=dark ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        decor.setSystemUiVisibility(flags);
+    }
+
     private String target(Intent i) {
         Uri.Builder b = new Uri.Builder().scheme("https").authority(HOST).appendPath("assets").appendPath("index.html");
         String mode = i == null ? null : i.getStringExtra("mode");
@@ -54,8 +68,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        getWindow().setStatusBarColor(0xFF111827);
-        getWindow().setNavigationBarColor(0xFFF6F7FA);
+        applySystemTheme(false);
         assetLoader = new WebViewAssetLoader.Builder().addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this)).build();
         web = new WebView(this);
         web.setBackgroundColor(0xFFFFFFFF);
@@ -166,7 +179,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void updateWidgetNotes(String notesJson) {
             try {
                 JSONArray arr = new JSONArray(notesJson);
-                if (arr.length()>3) return;
+                if (arr.length()>60) return;
                 getSharedPreferences("notes_widget",MODE_PRIVATE).edit().putString("recent",arr.toString()).apply();
                 NotesWidgetProvider.updateAll(MainActivity.this);
             } catch (Exception ignored) {}
@@ -177,6 +190,9 @@ public class MainActivity extends Activity {
                 mgr.setPrimaryClip(ClipData.newPlainText("Nota",value));
                 Toast.makeText(MainActivity.this,"Nota copiada",Toast.LENGTH_SHORT).show();
             });
+        }
+        @JavascriptInterface public void setSystemTheme(String theme) {
+            runOnUiThread(() -> applySystemTheme("dark".equalsIgnoreCase(theme)));
         }
         @JavascriptInterface public void showKeyboard() {
             new Handler(Looper.getMainLooper()).postDelayed(() -> {

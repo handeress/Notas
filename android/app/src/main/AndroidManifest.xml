@@ -12,20 +12,21 @@
             </intent-filter>
         </activity>
         <service android:name=".TileActions$TileNew" android:exported="true"
-            android:icon="@drawable/ic_app" android:label="Nueva nota"
+            android:icon="@drawable/ic_tile_new" android:label="Nueva nota"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
         <service android:name=".TileActions$TileHome" android:exported="true"
-            android:icon="@drawable/ic_app" android:label="Mis notas"
+            android:icon="@drawable/ic_tile_home" android:label="Mis notas"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
         <service android:name=".TileActions$TileSearch" android:exported="true"
-            android:icon="@drawable/ic_app" android:label="Buscar notas"
+            android:icon="@drawable/ic_tile_search" android:label="Buscar notas"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
         </service>
+        <service android:name=".NotesWidgetService" android:exported="false" android:permission="android.permission.BIND_REMOTEVIEWS" />
         <receiver android:name=".NotesWidgetProvider" android:exported="true" android:label="Últimas notas">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
